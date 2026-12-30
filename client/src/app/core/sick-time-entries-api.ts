@@ -34,4 +34,8 @@ export class SickTimeEntriesApi {
   create(request: CreateSickTimeEntryRequest) {
     return this.http.post<SickTimeEntryDto>(this.base, request);
   }
+
+  delete(id: number) {
+    return this.http.delete<void>(`${this.base}/${id}`);
+  }
 }

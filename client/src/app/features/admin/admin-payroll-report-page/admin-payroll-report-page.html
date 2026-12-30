@@ -297,6 +297,14 @@
             <span class="day-head-notes">Notes</span>
           </div>
           <table class="day-table">
+            <!-- Fixes the widths to match .day-head. Without it a first row
+                 that is an absent day (one cell spanning three columns)
+                 decides them, and every figure shifts out from its heading. -->
+            <colgroup>
+              <col class="day-date-width" />
+              <col class="day-num-width" span="7" />
+              <col />
+            </colgroup>
             <tbody>
               @for (day of emp.days; track day.date) {
                 <tr [class.absent-row]="day.isAbsent">
@@ -336,8 +344,21 @@
                     @for (note of day.notes; track note) {
                       <span class="tag">{{ note }}</span>
                     }
-                    @for (note of day.manualSickNotes; track note) {
-                      <span class="tag">Sick — {{ note }}</span>
+                    @for (record of day.sickRecords; track $index) {
+                      <span class="tag sick-tag">
+                        Sick {{ formatDuration(record.minutes) }}{{ record.note ? ' — ' + record.note : '' }}
+                        @if (canAddSickHours) {
+                          <button
+                            type="button"
+                            class="sick-remove"
+                            title="Remove these sick hours"
+                            [attr.aria-label]="'Remove ' + formatDuration(record.minutes) + ' sick hours on ' + dayLabel(day.date)"
+                            (click)="removeSickHours(emp, day, record)"
+                          >
+                            <mat-icon>close</mat-icon>
+                          </button>
+                        }
+                      </span>
                     }
                     @for (label of day.timeOffBreakdown ?? []; track label) {
                       <span class="tag">Time off — {{ label }}</span>

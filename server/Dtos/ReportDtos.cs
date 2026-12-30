@@ -39,12 +39,12 @@ public record DailyHoursDto(
     // is the target for the former write — usually the day's only
     // assignment (see BuildDay for the rare multiple-assignment case) — and
     // is null on a day with no assignment at all, i.e. sick time entered
-    // entirely through SickTimeEntriesController. ManualSickNotes carries
-    // the notes from any SickTimeEntry rows on this date, shown alongside
-    // the editable sick-hours field since those rows aren't editable there.
+    // entirely through SickTimeEntriesController. SickRecords lists each
+    // source of SickMinutes separately so an admin can remove just the one
+    // recorded by mistake.
     int SickMinutes,
     int? ShiftAssignmentId,
-    List<string> ManualSickNotes,
+    List<SickRecordDto> SickRecords,
     // Approved time off on this date (TimeOffRequestDay rows), split by
     // whether it was paid when approved. Paid counts in Total Paid; unpaid
     // is shown for information only. Neither is worked time, so neither
@@ -52,6 +52,15 @@ public record DailyHoursDto(
     int PaidTimeOffMinutes = 0,
     int UnpaidTimeOffMinutes = 0,
     List<string>? TimeOffBreakdown = null);
+
+// One source of a day's sick minutes. Exactly one of the ids is set:
+// SickTimeEntryId for a manually added entry, ShiftAssignmentId for sick
+// hours stored on a scheduled shift.
+public record SickRecordDto(
+    int? SickTimeEntryId,
+    int? ShiftAssignmentId,
+    int Minutes,
+    string? Note);
 
 // Consolidated totals for one employee across the requested date range — the
 // top level of the drill-down report (see ReportsController). Days is the
