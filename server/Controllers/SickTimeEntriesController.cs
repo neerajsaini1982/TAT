@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Server.Data;
 using Server.Dtos;
 using Server.Models;
@@ -47,6 +48,23 @@ public class SickTimeEntriesController(AppDbContext db) : ControllerBase
 
         entry.Account = account;
         return Ok(ToDto(entry));
+    }
+
+    // For an entry recorded by mistake (wrong employee, date or hours) —
+    // there's no edit, so the admin removes it and adds it again.
+    [HttpDelete("{id:int}")]
+    [Authorize(Policy = "AdminOrAbove")]
+    public IActionResult Delete(int id)
+    {
+        var entry = db.SickTimeEntries.Include(s => s.Account).SingleOrDefault(s => s.Id == id);
+        if (entry is null || !CanAccess(entry.Account!))
+        {
+            return NotFound();
+        }
+
+        db.SickTimeEntries.Remove(entry);
+        db.SaveChanges();
+        return NoContent();
     }
 
     private bool CanAccess(Account account)

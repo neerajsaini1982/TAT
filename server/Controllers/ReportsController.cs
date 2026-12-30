@@ -538,9 +538,10 @@ public class ReportsController(AppDbContext db, IEmailSender emailSender) : Cont
 
         var sickMinutes = dayAssignments.Sum(a => a.SickMinutes) + daySickEntries.Sum(s => s.Minutes);
         var shiftAssignmentId = dayAssignments.Count > 0 ? dayAssignments[0].Id : (int?)null;
-        var manualSickNotes = daySickEntries
-            .Where(s => !string.IsNullOrWhiteSpace(s.Note))
-            .Select(s => s.Note!)
+        var sickRecords = dayAssignments
+            .Where(a => a.SickMinutes > 0)
+            .Select(a => new SickRecordDto(null, a.Id, a.SickMinutes, null))
+            .Concat(daySickEntries.Select(s => new SickRecordDto(s.Id, null, s.Minutes, s.Note)))
             .ToList();
 
         return new DailyHoursDto(
@@ -549,7 +550,7 @@ public class ReportsController(AppDbContext db, IEmailSender emailSender) : Cont
             // which needs the whole workweek to split them.
             RegularMinutes: 0, OvertimeMinutes: 0, DoubleTimeMinutes: 0,
             isAbsent, absenceNote, leftEarly, leftEarlyNote, stillClockedIn, hasLongBreak, hasLongLunch, notes,
-            sickMinutes, shiftAssignmentId, manualSickNotes);
+            sickMinutes, shiftAssignmentId, sickRecords);
     }
 
     // Shift span less its scheduled lunch. A window whose end isn't after its

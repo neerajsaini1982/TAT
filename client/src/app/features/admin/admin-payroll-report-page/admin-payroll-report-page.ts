@@ -10,8 +10,11 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatTable, MatTableModule } from '@angular/material/table';
 import { MatDialog } from '@angular/material/dialog';
+import { Observable } from 'rxjs';
 
-import { EmployeeHoursReportDto, ReportsApi } from '../../../core/reports-api';
+import { DailyHoursDto, EmployeeHoursReportDto, ReportsApi, SickRecordDto } from '../../../core/reports-api';
+import { SickTimeEntriesApi } from '../../../core/sick-time-entries-api';
+import { ShiftAssignmentsApi } from '../../../core/shift-assignments-api';
 import { formatDurationOrDash } from '../../../core/duration-format';
 import { addDays, dayOfWeekLabel, formatDate, toMmDdYyyy } from '../../../core/week-utils';
 import { Auth } from '../../../core/auth';
@@ -42,13 +45,15 @@ export class AdminPayrollReportPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly dialog = inject(MatDialog);
   private readonly auth = inject(Auth);
+  private readonly sickTimeEntriesApi = inject(SickTimeEntriesApi);
+  private readonly shiftAssignmentsApi = inject(ShiftAssignmentsApi);
   protected readonly locationCode = this.route.snapshot.paramMap.get('locationCode')!;
 
   // This page is reachable by Lead and Employee as well as Admin/Sa (see
   // adminGuard/employeeGuard), but POST /api/sick-time-entries is Admin/Sa-only
   // server-side — hide the "Add Sick Hours" button rather than let a
-  // Lead/Employee open a dialog that can only 403 on save. Sick hours are
-  // read-only everywhere else on this page.
+  // Lead/Employee open a dialog that can only 403 on save. Also gates
+  // removing sick hours, which has the same server-side rule.
   protected readonly canAddSickHours = this.auth.role() === 'Admin' || this.auth.role() === 'Sa';
   // Same Admin/Sa-only rule for emailing hours (POST /api/reports/hours/email).
   protected readonly canEmailHours = this.canAddSickHours;
@@ -145,7 +150,9 @@ export class AdminPayrollReportPage implements OnInit {
     this.run();
   }
 
-  run(): void {
+  // keepExpanded leaves the open employee rows open, for reloading after an
+  // edit made from inside one.
+  run(keepExpanded = false): void {
     if (this.endDate < this.startDate) {
       this.error.set('End date must be on or after start date.');
       return;
@@ -160,7 +167,9 @@ export class AdminPayrollReportPage implements OnInit {
         this.ranStartDate = startDate;
         this.ranEndDate = endDate;
         this.report.set(report);
-        this.expandedIds.set(new Set());
+        if (!keepExpanded) {
+          this.expandedIds.set(new Set());
+        }
         this.loading.set(false);
       },
       error: (err) => {
@@ -179,6 +188,20 @@ export class AdminPayrollReportPage implements OnInit {
           this.run();
         }
       });
+  }
+
+  removeSickHours(emp: EmployeeHoursReportDto, day: DailyHoursDto, record: SickRecordDto): void {
+    const what = `${this.formatDuration(record.minutes)} of sick hours for ${emp.fullName} on ${this.dayLabel(day.date)}`;
+    if (!confirm(`Remove ${what}?`)) return;
+
+    const request: Observable<unknown> =
+      record.sickTimeEntryId !== null
+        ? this.sickTimeEntriesApi.delete(record.sickTimeEntryId)
+        : this.shiftAssignmentsApi.setSickMinutes(record.shiftAssignmentId!, 0);
+    request.subscribe({
+      next: () => this.run(true),
+      error: (err) => this.error.set(err?.error ?? 'Failed to remove sick hours.'),
+    });
   }
 
   // Sends exactly what's on screen: the dates the report was last run for
