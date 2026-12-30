@@ -214,6 +214,11 @@ export class ShiftAssignmentsApi {
     return this.http.delete<void>(`${this.base}/${id}`);
   }
 
+  // Admin/Sa only; 0 removes the sick hours recorded on this shift.
+  setSickMinutes(id: number, sickMinutes: number) {
+    return this.http.put<ShiftAssignmentDto>(`${this.base}/${id}/sick-hours`, { sickMinutes });
+  }
+
   markAbsent(id: number, request: MarkAbsentRequest) {
     return this.http.put<ShiftAssignmentDto>(`${this.base}/${id}/absent`, request);
   }

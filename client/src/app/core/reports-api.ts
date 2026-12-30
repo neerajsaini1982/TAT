@@ -3,6 +3,13 @@ import { HttpClient } from '@angular/common/http';
 
 import { API_BASE_URL } from './api-config';
 
+export interface SickRecordDto {
+  sickTimeEntryId: number | null;
+  shiftAssignmentId: number | null;
+  minutes: number;
+  note: string | null;
+}
+
 export interface DailyHoursDto {
   date: string;
   workedMinutes: number | null;
@@ -25,7 +32,8 @@ export interface DailyHoursDto {
   notes: string[];
   sickMinutes: number;
   shiftAssignmentId: number | null;
-  manualSickNotes: string[];
+  // Each source of sickMinutes; exactly one of the two ids is set.
+  sickRecords: SickRecordDto[];
   // Approved time off (paid counts in Total Paid; unpaid is info only).
   paidTimeOffMinutes: number;
   unpaidTimeOffMinutes: number;

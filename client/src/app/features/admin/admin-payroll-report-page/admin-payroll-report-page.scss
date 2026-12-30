@@ -332,8 +332,16 @@ th.mat-column-totalTime,
   }
 }
 
-.day-date-col {
+// Same widths as .day-head-date and .day-head-num.
+.day-date-width {
   width: 200px;
+}
+
+.day-num-width {
+  width: 118px;
+}
+
+.day-date-col {
   padding-left: 0 !important;
   white-space: nowrap;
   font-weight: 700;
@@ -341,7 +349,6 @@ th.mat-column-totalTime,
 }
 
 .day-numeric-col {
-  width: 118px;
   white-space: nowrap;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -382,6 +389,32 @@ th.mat-column-totalTime,
   text-transform: uppercase;
   color: var(--mat-sys-on-surface-variant);
   white-space: nowrap;
+}
+
+// A long sick note wraps rather than pushing the remove button out of view.
+.sick-tag {
+  white-space: normal;
+}
+
+.sick-remove {
+  display: inline-flex;
+  vertical-align: middle;
+  margin: -3px -4px -3px 4px;
+  padding: 3px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+
+  mat-icon {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+  }
+
+  &:hover {
+    color: var(--mat-sys-error);
+  }
 }
 
 .tag-flag {
@@ -562,6 +595,10 @@ th.mat-column-totalTime,
   .day-table {
     display: block;
     table-layout: auto;
+
+    colgroup {
+      display: none;
+    }
 
     tbody,
     tr {
